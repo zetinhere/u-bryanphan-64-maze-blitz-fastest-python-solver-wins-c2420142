@@ -436,15 +436,22 @@ def solve_all(data):
 
 
 def main():
+    # The harness mounts the case's input and output directories and
+    # names them in the environment (MAKEFUN_INPUT_DIR /
+    # MAKEFUN_OUTPUT_DIR): on the server's container they are /input
+    # and /output, on the process driver they are host directories.
+    # Fall back to /input and /output when run without the harness.
+    in_dir = os.environ.get("MAKEFUN_INPUT_DIR", "/input")
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     in_path = None
     out_path = None
-    if os.path.isdir("/input"):
+    if os.path.isdir(in_dir):
         names = sorted(
-            name for name in os.listdir("/input") if name.endswith(".in")
+            name for name in os.listdir(in_dir) if name.endswith(".in")
         )
         if names:
-            in_path = "/input/" + names[0]
-            out_path = "/output/" + names[0][:-3] + ".out"
+            in_path = in_dir + "/" + names[0]
+            out_path = out_dir + "/" + names[0][:-3] + ".out"
     if in_path is not None:
         with open(in_path, "rb") as fh:
             data = fh.read()
@@ -452,7 +459,7 @@ def main():
         data = sys.stdin.buffer.read()
     text = "\n".join(str(a) for a in solve_all(data)) + "\n"
     if out_path is not None:
-        os.makedirs("/output", exist_ok=True)
+        os.makedirs(out_dir, exist_ok=True)
         with open(out_path, "w") as fh:
             fh.write(text)
     else:
